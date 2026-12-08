@@ -34,6 +34,8 @@ python -u "$REPO/scripts/compare_cadd_mtdna.py" \
   --mt "$MT" \
   --applicability "$APP" \
   --cadd "$CADD" \
+  --mode "${MODE:-windows}" \
+  --chroms "${CHROMS:-1,3,5}" \
   --windows "${WINDOWS:-2000}" \
   --window-bp "${WINDOW_BP:-1000}" \
   --seed "${SEED:-42}" \
