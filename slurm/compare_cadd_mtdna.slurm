@@ -10,10 +10,16 @@ set -euo pipefail
 REPO="${REPO:-${SLURM_SUBMIT_DIR:-$PWD}}"
 BASE="${BASE:-$REPO/data}"
 cd "$REPO"
-# Activate your own environment before submission, or uncomment and edit:
-# module load miniconda
-# source "$(conda info --base)/etc/profile.d/conda.sh"
-# conda activate cadd_compare
+# Load the validated Bouchet environment. Set AUTO_LOAD_ENV=0 to use an existing environment.
+if [[ "${AUTO_LOAD_ENV:-1}" == 1 ]]; then
+  module load miniconda/26.9.4
+  # Conda activation scripts may reference unset variables.
+  set +u
+  source "$(conda info --base)/etc/profile.d/conda.sh"
+  conda activate "${CADD_CONDA_ENV:-$HOME/project_pi_njl27/shared/mt_calling_inputs/required_software/hail-conda}"
+  set -u
+  module load HTSlib/1.21-GCC-13.3.0
+fi
 CADD="${CADD:-$BASE/whole_genome_SNVs_inclAnno.tsv.gz}"
 MT="${MT:-$BASE/mtDNA_snv_annotations.tsv}"
 APP="${APP:-$BASE/mtDNA_snv_annotation_applicability.tsv}"
