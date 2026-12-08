@@ -205,11 +205,15 @@ def compare(m,n,mc,nc,mtctx,nctx,out):
     with (out/'categorical_distances.json').open('w') as f:json.dump({'aa_substitution_Jensen_Shannon_distance_base2':float(jensenshannon(am,an,base=2)),'consequence_Jensen_Shannon_distance_base2':float(jensenshannon(ct.mt_fraction,ct.nuclear_fraction,base=2))},f,indent=2)
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--mt',required=True);p.add_argument('--applicability');p.add_argument('--cadd');p.add_argument('--nuclear-tsv',help='Optional pre-extracted, position-sorted CADD TSV with header');p.add_argument('--outdir',required=True);p.add_argument('--windows',type=int,default=2000);p.add_argument('--window-bp',type=int,default=1000);p.add_argument('--seed',type=int,default=42);p.add_argument('--mt-only',action='store_true');a=p.parse_args();out=pathlib.Path(a.outdir);out.mkdir(parents=True,exist_ok=True)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--mt',required=True);p.add_argument('--applicability');p.add_argument('--cadd');p.add_argument('--nuclear-tsv',help='Optional pre-extracted, position-sorted CADD TSV with header');p.add_argument('--outdir',required=True);p.add_argument('--windows',type=int,default=2000);p.add_argument('--window-bp',type=int,default=1000);p.add_argument('--seed',type=int,default=42);p.add_argument('--mode',choices=['windows','chromosome'],default='windows');p.add_argument('--chroms',default='1,3,5',help='Autosomes, e.g. 1,3,5 or 1-22');p.add_argument('--mt-only',action='store_true');a=p.parse_args();out=pathlib.Path(a.outdir);out.mkdir(parents=True,exist_ok=True)
     m,mc,qc,mtctx=mt_data(a.mt,a.applicability,out);qc['mt_consequence_counts']=mc
     if not a.mt_only:
         if not (a.cadd or a.nuclear_tsv):p.error('Supply --cadd or --nuclear-tsv')
-        n,nc,nq,nctx=nuclear_data(a,out);qc.update(nq);qc['nuclear_consequence_counts']=nc;compare(m,n,mc,nc,mtctx,nctx,out)
+        if a.mode=='chromosome':
+            import sys, chromosome_compare
+            qc['nuclear_pooled']=chromosome_compare.run(a,m,mc,mtctx,out,sys.modules[__name__])
+        else:
+            n,nc,nq,nctx=nuclear_data(a,out);qc.update(nq);qc['nuclear_consequence_counts']=nc;compare(m,n,mc,nc,mtctx,nctx,out)
     qc['parameters']=vars(a)
     with (out/'qc.json').open('w') as f:json.dump(qc,f,indent=2)
     print(json.dumps(qc,indent=2))
